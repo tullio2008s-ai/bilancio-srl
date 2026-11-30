@@ -1957,8 +1957,22 @@ function vBilancio(r0){
   var sp=[]; try{ sp=E.statoPatrimoniale(r,S.voci).filter(function(x){ return x.apertura||String(x.m)<=fine; }); }catch(e){ sp=[]; }
   var cats=E.CATEGORIE.filter(function(c){ return c.tipo==='sp'; }), spH='';
   if(sp.length){
-    var pre=sp[0], ult=sp[sp.length-1], cols=(sp.length>1&&pre!==ult)?[pre,ult]:[ult];
-    var cl=function(s){ return (s.apertura?'Apertura ':'Saldo ')+etm(s.m); };
+    var pre=sp[0], ult=sp[sp.length-1], cols=(sp.length>1&&pre!==ult)?[pre,ult]:[ult], est=null, estNote='';
+    if(ult.m<fine){
+      try{
+        var it=Object.assign({},ult.items), cal=[];
+        var fl=null; try{ fl=simRun().flusso; }catch(e2){ fl=null; }
+        var rg=fl&&fl.righe?fl.righe.filter(function(x){ return x.m===fine; })[0]:null;
+        if(rg){ it.sp_disponibilita=rg.chiusura; cal.push('cassa dal cash flow previsto ('+eur(rg.chiusura)+' €)'); }
+        var rim=(r0.rimanenze||[]).filter(function(x){ return x.m===fine; })[0];
+        if(rim&&(it.sp_rimanenze!==undefined||rim.saldo>0)){ it.sp_rimanenze=rim.saldo; cal.push('rimanenze dal report magazzino ('+eur(rim.saldo)+' €)'); }
+        var sz={attivo:0,passivo:0,pn:0}; Object.keys(it).forEach(function(k){ var c=cats.filter(function(x){ return x.id===k; })[0]; if(c) sz[c.sezione]+=it[k]; });
+        est={m:fine,items:it,riportate:{},attivo:sz.attivo,passivo:sz.passivo,pn:sz.pn,risultato:utile,apertura:false,stima:true};
+        est.diff=est.attivo-est.passivo-est.pn-est.risultato;
+        cols.push(est); estNote='La colonna <b>Stima</b> parte dall\'ultimo saldo inserito ('+esc(etm(ult.m))+'), aggiorna '+(cal.length?cal.join(' e '):'solo l\'utile')+' e usa l\'utile del conto economico a '+dataFine+'. Crediti, debiti, IVA e imposte da pagare restano quelli dell\'ultimo saldo: la differenza in fondo è la loro variazione non stimata.';
+      }catch(e3){ est=null; }
+    }
+    var cl=function(s){ return s.stima?'Stima al '+dataFine:((s.apertura?'Apertura ':'Saldo ')+etm(s.m)); };
     var sez=function(id,tit,tot){ var ks=cats.filter(function(c){ return c.sezione===id; });
       return '<tr class="t"><td colspan="'+(cols.length+1)+'" style="text-align:left">'+tit+'</td></tr>'
        +ks.filter(function(c){ return cols.some(function(s){ return s.items[c.id]!==undefined; }); }).map(function(c){ return '<tr><td style="text-align:left;padding-left:16px">'+esc(c.nome)+'</td>'+cols.map(function(s){ return '<td>'+(s.items[c.id]===undefined?'–':eur(s.items[c.id]))+'</td>'; }).join('')+'</tr>'; }).join('')
@@ -1968,7 +1982,7 @@ function vBilancio(r0){
      +'<tr><td style="text-align:left">Utile (perdita) dell\'esercizio, dal conto economico</td>'+cols.map(function(s){ return '<td>'+(s.apertura?'–':eur(s.risultato))+'</td>'; }).join('')+'</tr>'
      +'<tr class="t"><td style="text-align:left">TOTALE PASSIVO E PATRIMONIO NETTO</td>'+cols.map(function(s){ return '<td>'+eur(s.passivo+s.pn+s.risultato)+'</td>'; }).join('')+'</tr>'
      +'<tr class="s"><td style="text-align:left">Differenza (attivo − passivo − patrimonio netto − utile)</td>'+cols.map(function(s){ return '<td class="'+(Math.abs(s.diff)<0.005?'pos':'neg')+'">'+eur(s.diff)+'</td>'; }).join('')+'</tr></tbody></table>'
-     +'<div class="note">'+(ult.m!==fine?'<b>Manca il saldo patrimoniale al '+dataFine+': l\'ultimo inserito è '+esc(etm(ult.m))+'.</b> ':'')+'Saldi inseriti a mano in Voci manuali alle date indicate. L\'utile è quello cumulato dal P&amp;L fino al mese del saldo. Una differenza diversa da zero significa che mancano voci (rimanenze, IVA, F24, TFM, TFR).</div></div>';
+     +'<div class="note">'+(ult.m!==fine?'<b>Manca il saldo patrimoniale al '+dataFine+': l\'ultimo inserito è '+esc(etm(ult.m))+'.</b> '+estNote+' ':'')+'Saldi inseriti a mano in Voci manuali alle date indicate. L\'utile è quello cumulato dal P&amp;L fino al mese del saldo. Una differenza diversa da zero significa che mancano voci (rimanenze, IVA, F24, TFM, TFR).</div></div>';
   } else spH='<div class="card"><b>Stato patrimoniale</b><div class="note">Nessun saldo patrimoniale inserito: inserisci i valori del bilancio 2025 e i saldi 2026 in Voci manuali.</div></div>';
   return sel+ce+spH; }
 
