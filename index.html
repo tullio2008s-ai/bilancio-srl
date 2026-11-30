@@ -1913,7 +1913,13 @@ function vPatrimonio(r,noform,maxM){ var sp=E.statoPatrimoniale(r,S.voci), cats=
   h+=vCespiti();
   return h+(noform?'':formVoce(true)+elencoVoci(true)); }
 /* ── Bilancio (schema civilistico art. 2424-2425 c.c.), calcolato dal P&L ── */
-function vBilancio(r){
+function bilDefault(){ var d=new Date(); d.setDate(d.getDate()+1); var y=d.getFullYear(), mo=d.getMonth(); return mo===0?(y-1)+'-12':y+'-'+('0'+mo).slice(-2); }
+function vBilancio(r0){
+  var ids=r0.mesi.map(function(m){ return m.m; }), fine=S.bilMese||ids[ids.length-1];
+  if(ids.indexOf(fine)<0) fine=fine>ids[ids.length-1]?ids[ids.length-1]:ids[0]; S.bilMese=fine;
+  var r=Object.assign({},r0,{mesi:r0.mesi.filter(function(m){ return m.m<=fine; })});
+  var ultG=new Date(+fine.slice(0,4),+fine.slice(5,7),0).getDate(), dataFine=('0'+ultG).slice(-2)+'/'+fine.slice(5,7)+'/'+fine.slice(0,4), dataIni='01/'+String(r0.mesi[0].m).slice(5,7)+'/'+String(r0.mesi[0].m).slice(0,4);
+  var sel='<div class="card norep"><div class="g"><div><label>Situazione al</label><select id="bilmese">'+ids.map(function(m){ var u=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate(); return '<option value="'+m+'"'+(m===fine?' selected':'')+'>'+('0'+u).slice(-2)+'/'+m.slice(5,7)+'/'+m.slice(0,4)+'</option>'; }).join('')+'</select></div></div></div>';
   var T=function(f){ return r.mesi.reduce(function(a,m){ return a+f(m); },0); };
   var V=function(id){ return T(function(m){ return plVal(m,id); }); };
   var cp=r.mesi.map(plCalc), CT=function(f){ return cp.reduce(function(a,x){ return a+f(x); },0); };
@@ -1929,7 +1935,7 @@ function vBilancio(r){
   var quadra=Math.abs(ebt-CT(function(x){ return x.ebt; }))<0.5 && Math.abs(utile-CT(function(x){ return x.net; }))<0.5;
   var pc=function(x){ return (ric>0.004&&Math.abs(x)>=0.005)?IT.format(Math.round(x/ric*1000)/10)+' %':'–'; };
   var rw=function(l,x,o){ o=o||{}; if(o.hide&&Math.abs(x)<0.005) return ''; return '<tr class="'+(o.t?'t':(o.s?'s':''))+'"><td style="text-align:left;'+(o.ind?'padding-left:'+(o.ind*16)+'px':'')+'">'+l+'</td><td class="'+(o.c?cls(x):'')+'">'+eur(x)+'</td><td>'+(o.nopc?'':pc(x))+'</td></tr>'; };
-  var ce='<div class="card tw"><b>Conto economico — esercizio '+esc(String(r.params.inizio).slice(0,4))+' (schema art. 2425 c.c., in euro)</b><table class="fit" style="min-width:560px;margin-top:6px"><thead><tr><th style="text-align:left">Voce</th><th>Importo €</th><th>% ricavi</th></tr></thead><tbody>'
+  var ce='<div class="card tw"><b>Conto economico dal '+dataIni+' al '+dataFine+' (schema art. 2425 c.c., in euro)</b><table class="fit" style="min-width:560px;margin-top:6px"><thead><tr><th style="text-align:left">Voce</th><th>Importo €</th><th>% ricavi</th></tr></thead><tbody>'
    +rw('A) VALORE DELLA PRODUZIONE',ric,{t:1})
    +rw('1) Ricavi delle vendite e delle prestazioni',ric,{ind:1})
    +rw('prestazioni di consulenza (Adler)',rAd,{ind:2,s:1,hide:1})+rw('fatture e servizi a Paysolution',rPs,{ind:2,s:1,hide:1})+rw('vendita gettoniere',rVe,{ind:2,s:1,hide:1})+rw('vendite su Amazon',rAm,{ind:2,s:1,hide:1})+rw('vendite per corrispettivi',rCo,{ind:2,s:1,hide:1})+rw('altri ricavi non classificati',rAl,{ind:2,s:1,hide:1})
@@ -1947,8 +1953,8 @@ function vBilancio(r){
    +rw('RISULTATO PRIMA DELLE IMPOSTE',ebt,{t:1,c:1})
    +rw('20) Imposte sul reddito dell\'esercizio (IRES e IRAP, stima)',imp,{ind:1})
    +rw('21) UTILE (PERDITA) DELL\'ESERCIZIO',utile,{t:1,c:1})
-   +'</tbody></table><div class="note">Importi dal P&amp;L mensile (mesi di competenza, con la previsione dei mesi non chiusi se attiva). '+(quadra?'Il risultato quadra con il P&amp;L.':'<b>Attenzione: il risultato non quadra con il P&amp;L.</b>')+'</div></div>';
-  var sp=[]; try{ sp=E.statoPatrimoniale(r,S.voci); }catch(e){ sp=[]; }
+   +'</tbody></table><div class="note">Importi dal P&amp;L mensile, per competenza. '+(S.plPrev!==false?'<b>Comprende la previsione di novembre e dicembre</b> (la stessa del P&amp;L mensile).':'<b>La previsione dei mesi non chiusi è spenta</b>: accendila nel P&amp;L mensile per includere novembre e dicembre.')+' '+(quadra?'Il risultato quadra con il P&amp;L.':'<b>Attenzione: il risultato non quadra con il P&amp;L.</b>')+'</div></div>';
+  var sp=[]; try{ sp=E.statoPatrimoniale(r,S.voci).filter(function(x){ return x.apertura||String(x.m)<=fine; }); }catch(e){ sp=[]; }
   var cats=E.CATEGORIE.filter(function(c){ return c.tipo==='sp'; }), spH='';
   if(sp.length){
     var pre=sp[0], ult=sp[sp.length-1], cols=(sp.length>1&&pre!==ult)?[pre,ult]:[ult];
@@ -1957,14 +1963,14 @@ function vBilancio(r){
       return '<tr class="t"><td colspan="'+(cols.length+1)+'" style="text-align:left">'+tit+'</td></tr>'
        +ks.filter(function(c){ return cols.some(function(s){ return s.items[c.id]!==undefined; }); }).map(function(c){ return '<tr><td style="text-align:left;padding-left:16px">'+esc(c.nome)+'</td>'+cols.map(function(s){ return '<td>'+(s.items[c.id]===undefined?'–':eur(s.items[c.id]))+'</td>'; }).join('')+'</tr>'; }).join('')
        +'<tr class="s"><td style="text-align:left">Totale '+tit.toLowerCase()+'</td>'+cols.map(function(s){ return '<td>'+eur(tot(s))+'</td>'; }).join('')+'</tr>'; };
-    spH='<div class="card tw"><b>Stato patrimoniale (schema art. 2424 c.c., sintesi, in euro)</b><table class="fit" style="min-width:560px;margin-top:6px"><thead><tr><th style="text-align:left">Voce</th>'+cols.map(function(s){ return '<th>'+esc(cl(s))+'</th>'; }).join('')+'</tr></thead><tbody>'
+    spH='<div class="card tw"><b>Stato patrimoniale al '+dataFine+' (schema art. 2424 c.c., sintesi, in euro)</b><table class="fit" style="min-width:560px;margin-top:6px"><thead><tr><th style="text-align:left">Voce</th>'+cols.map(function(s){ return '<th>'+esc(cl(s))+'</th>'; }).join('')+'</tr></thead><tbody>'
      +sez('attivo','ATTIVO',function(s){ return s.attivo; })+sez('passivo','PASSIVO (debiti e fondi)',function(s){ return s.passivo; })+sez('pn','PATRIMONIO NETTO (capitale e riserve)',function(s){ return s.pn; })
      +'<tr><td style="text-align:left">Utile (perdita) dell\'esercizio, dal conto economico</td>'+cols.map(function(s){ return '<td>'+(s.apertura?'–':eur(s.risultato))+'</td>'; }).join('')+'</tr>'
      +'<tr class="t"><td style="text-align:left">TOTALE PASSIVO E PATRIMONIO NETTO</td>'+cols.map(function(s){ return '<td>'+eur(s.passivo+s.pn+s.risultato)+'</td>'; }).join('')+'</tr>'
      +'<tr class="s"><td style="text-align:left">Differenza (attivo − passivo − patrimonio netto − utile)</td>'+cols.map(function(s){ return '<td class="'+(Math.abs(s.diff)<0.005?'pos':'neg')+'">'+eur(s.diff)+'</td>'; }).join('')+'</tr></tbody></table>'
-     +'<div class="note">Saldi inseriti a mano in Voci manuali alle date indicate. L\'utile è quello cumulato dal P&amp;L fino al mese del saldo. Una differenza diversa da zero significa che mancano voci (rimanenze, IVA, F24, TFM, TFR).</div></div>';
+     +'<div class="note">'+(ult.m!==fine?'<b>Manca il saldo patrimoniale al '+dataFine+': l\'ultimo inserito è '+esc(etm(ult.m))+'.</b> ':'')+'Saldi inseriti a mano in Voci manuali alle date indicate. L\'utile è quello cumulato dal P&amp;L fino al mese del saldo. Una differenza diversa da zero significa che mancano voci (rimanenze, IVA, F24, TFM, TFR).</div></div>';
   } else spH='<div class="card"><b>Stato patrimoniale</b><div class="note">Nessun saldo patrimoniale inserito: inserisci i valori del bilancio 2025 e i saldi 2026 in Voci manuali.</div></div>';
-  return ce+spH; }
+  return sel+ce+spH; }
 
 /* ── Budget annuale e piano compensi → anticipo utili ── */
 var MESI3=['GEN','FEB','MAR','APR','MAG','GIU','LUG','AGO','SET','OTT','NOV','DIC'];
@@ -2430,7 +2436,7 @@ async function pdfCommercialista(){ var sc0=[0,0], pm=document.getElementById('p
     fissaSvg(false); window.scrollTo(sc0[0],sc0[1]); document.body.classList.remove('pdfmode'); if(pm){ pm.textContent='PDF scaricato: '+nome; pm.className='note ok'; }
   }catch(e){ fissaSvg(false); window.scrollTo(sc0[0],sc0[1]); document.body.classList.remove('pdfmode'); if(pm){ pm.textContent='Download diretto non riuscito ('+e.message+'): apro la stampa, scegli "Salva come PDF".'; pm.className='note ko'; } setTimeout(function(){ window.print(); },400); } }
 document.addEventListener('change',function(e){ if(e.target&&e.target.dataset&&e.target.dataset.be){ beSet(e.target); return; } if(e.target&&e.target.dataset&&e.target.dataset.bu){ buSet(e.target); return; } if(e.target&&e.target.dataset&&e.target.dataset.b27){ b27Set(e.target); return; } if(!e.target||e.target.id!=='provv') return; simS().includiProvvisorie=e.target.checked; render(); (async function(){ var m=document.getElementById('pdfmsg'); try{ S.config=await call('apiSalvaConfig',{sim:JSON.stringify(simS())}); m=document.getElementById('pdfmsg'); if(m){ m.textContent=e.target.checked?'Voci provvisorie incluse':'Voci provvisorie escluse'; m.className='note ok'; } }catch(x){ m=document.getElementById('pdfmsg'); if(m){ m.textContent='Salvataggio non riuscito: '+x.message; m.className='note ko'; } } })(); });
-document.addEventListener('change',function(e){ if(e.target&&e.target.id==='repmese'){ S.repMese=e.target.value; render(); } if(e.target&&e.target.id==='marinidata'){ S.mariniData=e.target.value; render(); } if(e.target&&e.target.id==='marinidett'){ S.mariniDett=e.target.checked; render(); } if(e.target&&e.target.id==='marininote'){ simS().mariniNote=e.target.value; var dn=e.target.parentNode.querySelector('.onlyrep'); if(dn) dn.textContent=e.target.value; (async function(){ var m=document.getElementById('marinimsg'); try{ S.config=await call('apiSalvaConfig',{sim:JSON.stringify(simS())}); if(m){ m.textContent='Note salvate'; m.className='note ok norep'; } }catch(x){ if(m){ m.textContent='Salvataggio non riuscito: '+x.message; m.className='note neg norep'; } } })(); } });
+document.addEventListener('change',function(e){ if(e.target&&e.target.id==='bilmese'){ S.bilMese=e.target.value; render(); } if(e.target&&e.target.id==='repmese'){ S.repMese=e.target.value; render(); } if(e.target&&e.target.id==='marinidata'){ S.mariniData=e.target.value; render(); } if(e.target&&e.target.id==='marinidett'){ S.mariniDett=e.target.checked; render(); } if(e.target&&e.target.id==='marininote'){ simS().mariniNote=e.target.value; var dn=e.target.parentNode.querySelector('.onlyrep'); if(dn) dn.textContent=e.target.value; (async function(){ var m=document.getElementById('marinimsg'); try{ S.config=await call('apiSalvaConfig',{sim:JSON.stringify(simS())}); if(m){ m.textContent='Note salvate'; m.className='note ok norep'; } }catch(x){ if(m){ m.textContent='Salvataggio non riuscito: '+x.message; m.className='note neg norep'; } } })(); } });
 function vDash(r){ var d=S.dash||{}, ch=Object.keys(d.chiusure||{}).sort();
   return '<div class="card"><b>Dati letti dalla Dashboard V6 (sola lettura)</b><div class="note">Letti il '+esc(d.letto_il||'—')+'. Mese con chiusura = valori della chiusura (immutabili); mesi senza chiusura = fatture intercompany approvate.</div></div>'
   +'<div class="card tw"><table><tr><th>Mese</th><th>Ricavi TS→PS (imponibile)</th><th>IVA debito</th><th>Costi PS→TS (imponibile)</th><th>IVA credito</th><th>Fonte</th></tr>'
