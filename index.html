@@ -1136,8 +1136,8 @@ function vociPL(){ var L=vociCalc(); if(!plDoc()) return L; return L.filter(func
 function cls(x){ return x<-0.004?'neg':(x>0.004?'pos':''); }
 
 /* ── Viste ── */
-var TABS=[['oggi','Oggi'],['riepilogo','Riepilogo'],['strategia','Strategia'],['riserve','Debiti e riserve'],['istruzioni','Istruzioni'],['compdiv','Compenso o dividendo'],['pl','P&L mensile'],['bu','Business unit'],['bu27','Budget 2027 BU'],['be','Break even'],['cassa','Cassa'],['flussi','Cash flow'],['iva','IVA'],['ivasit','Situazione IVA'],['conf25','Confronto 2025'],['imposte','Imposte (stima)'],['patrimonio','Stato patrimoniale'],['simulazione','Previsione nov-dic'],['utili','Prelievo utili'],['budget','Budget'],['commercialista','Incontro Marini (stampa)'],['marini','Marini'],['studio','Da chiarire con lo studio'],['voci','Voci manuali'],['dashboard','Da Dashboard V6'],['param','Parametri'],['controlli','Controlli'],['storico','Storico']];
-var NAV_TOP=['pl','iva','ivasit','imposte','patrimonio','simulazione','marini'];
+var TABS=[['oggi','Oggi'],['riepilogo','Riepilogo'],['strategia','Strategia'],['riserve','Debiti e riserve'],['istruzioni','Istruzioni'],['compdiv','Compenso o dividendo'],['pl','P&L mensile'],['bilancio','Bilancio'],['bu','Business unit'],['bu27','Budget 2027 BU'],['be','Break even'],['cassa','Cassa'],['flussi','Cash flow'],['iva','IVA'],['ivasit','Situazione IVA'],['conf25','Confronto 2025'],['imposte','Imposte (stima)'],['patrimonio','Stato patrimoniale'],['simulazione','Previsione nov-dic'],['utili','Prelievo utili'],['budget','Budget'],['commercialista','Incontro Marini (stampa)'],['marini','Marini'],['studio','Da chiarire con lo studio'],['voci','Voci manuali'],['dashboard','Da Dashboard V6'],['param','Parametri'],['controlli','Controlli'],['storico','Storico']];
+var NAV_TOP=['pl','bilancio','iva','ivasit','imposte','patrimonio','simulazione','marini'];
 var NAV_GRP=[['info','Informazioni',['istruzioni','oggi','riepilogo','strategia','conf25','voci','dashboard','param','controlli','commercialista','storico','studio']],['fin','Finanza',['bu','bu27','be','cassa','flussi','utili','budget','riserve','compdiv']]];
 function navLab(id){ return TABS.filter(function(t){return t[0]===id;})[0][1]; }
 function navGrpDi(id){ for(var i=0;i<NAV_GRP.length;i++){ if(NAV_GRP[i][2].indexOf(id)>=0) return NAV_GRP[i][0]; } return null; }
@@ -1145,7 +1145,7 @@ function nav(){ var g=S.navG===undefined?navGrpDi(S.tab):S.navG; var bt=function
   var h='<div class="nr">'+NAV_TOP.map(bt).join('')+'</div><div class="nr">'+NAV_GRP.map(function(x){ return '<button class="grp'+(g===x[0]?' open':'')+'" data-g="'+x[0]+'">'+x[1]+(g===x[0]?' ▴':' ▾')+'</button>'; }).join('')+'</div>';
   NAV_GRP.forEach(function(x){ if(g===x[0]) h+='<div class="nr sub">'+x[2].map(bt).join('')+'</div>'; });
   document.getElementById('nav').innerHTML=h; }
-function render(){ nav(); var plT=(S.tab==='pl'||S.tab==='be'||S.tab==='bu'||S.tab==='bu27'), reg=plT?E.calcola({voci:vociPL(),dash:S.dash||{},params:params()}):calc(); S.__reg=reg; var r=reg, SIMO=null; if(plT&&S.plPrev!==false){ try{ SIMO=E.simula({voci:vociPL(),dash:S.dash||{},params:params()},simS()); r=SIMO.res; }catch(e){ r=reg; SIMO=null; } } var impSim=false; if(S.tab==='imposte'&&S.plPrev!==false){ try{ r=simRun().res; impSim=true; }catch(e){ r=reg; } } var f={oggi:vOggi,riepilogo:vRiepilogo,strategia:vStrategia,riserve:vRiserve,istruzioni:vIstruzioni,compdiv:vCompDiv,pl:vPL,be:vBE,bu:vBU,bu27:vB27,iva:vIva,ivasit:vIvaSit,conf25:vConf25,imposte:vImposte,patrimonio:vPatrimonio,simulazione:vSimulazione,cassa:vCassa,flussi:vFlussi,utili:vUtili,commercialista:vReport,marini:vMarini,studio:vStudio,budget:vBudget,voci:vVoci,dashboard:vDash,param:vParam,controlli:vControlli,storico:vStorico}[S.tab]; document.getElementById('main').innerHTML='<div class="bar">'+provvHtml()+'<span id="pdfmsg" class="note"></span><button class="p" data-a="pdf" style="margin:0">⬇ Salva PDF</button></div><div class="pdfhead"'+(S.tab==='commercialista'?' style="display:none!important"':'')+'><b>Bilancio SRL — '+esc(TABS.filter(function(t){return t[0]===S.tab;})[0][1])+'</b><div class="note">Tullio Serci S.r.l. · generato il '+new Date().toLocaleDateString('it-IT')+' · importi in euro, IVA esclusa salvo dove indicato'+esc(provvNota())+'</div></div>'+(impSim?'<div class="card"><div class="note">Le stime comprendono la previsione di novembre e dicembre e il TFM inseriti nella pagina Previsione nov-dic, come nel pacchetto Incontro Marini. Per vedere solo i dati già registrati, togli la previsione dal P&amp;L mensile.</div></div>':'')+f(r)+(SIMO?'<div class="norep">'+cashFlowHtml(SIMO)+'</div>':'');
+function render(){ nav(); var plT=(S.tab==='pl'||S.tab==='bilancio'||S.tab==='be'||S.tab==='bu'||S.tab==='bu27'), reg=plT?E.calcola({voci:vociPL(),dash:S.dash||{},params:params()}):calc(); S.__reg=reg; var r=reg, SIMO=null; if(plT&&S.plPrev!==false){ try{ SIMO=E.simula({voci:vociPL(),dash:S.dash||{},params:params()},simS()); r=SIMO.res; }catch(e){ r=reg; SIMO=null; } } var impSim=false; if(S.tab==='imposte'&&S.plPrev!==false){ try{ r=simRun().res; impSim=true; }catch(e){ r=reg; } } var f={oggi:vOggi,riepilogo:vRiepilogo,strategia:vStrategia,riserve:vRiserve,istruzioni:vIstruzioni,compdiv:vCompDiv,pl:vPL,bilancio:vBilancio,be:vBE,bu:vBU,bu27:vB27,iva:vIva,ivasit:vIvaSit,conf25:vConf25,imposte:vImposte,patrimonio:vPatrimonio,simulazione:vSimulazione,cassa:vCassa,flussi:vFlussi,utili:vUtili,commercialista:vReport,marini:vMarini,studio:vStudio,budget:vBudget,voci:vVoci,dashboard:vDash,param:vParam,controlli:vControlli,storico:vStorico}[S.tab]; document.getElementById('main').innerHTML='<div class="bar">'+provvHtml()+'<span id="pdfmsg" class="note"></span><button class="p" data-a="pdf" style="margin:0">⬇ Salva PDF</button></div><div class="pdfhead"'+(S.tab==='commercialista'?' style="display:none!important"':'')+'><b>Bilancio SRL — '+esc(TABS.filter(function(t){return t[0]===S.tab;})[0][1])+'</b><div class="note">Tullio Serci S.r.l. · generato il '+new Date().toLocaleDateString('it-IT')+' · importi in euro, IVA esclusa salvo dove indicato'+esc(provvNota())+'</div></div>'+(impSim?'<div class="card"><div class="note">Le stime comprendono la previsione di novembre e dicembre e il TFM inseriti nella pagina Previsione nov-dic, come nel pacchetto Incontro Marini. Per vedere solo i dati già registrati, togli la previsione dal P&amp;L mensile.</div></div>':'')+f(r)+(SIMO&&S.tab!=='bilancio'?'<div class="norep">'+cashFlowHtml(SIMO)+'</div>':'');
   if(S.tab==='riepilogo') grafico(r); if(S.tab==='voci') bulkInfo(); marcaTabelle(); }
 function marcaRisultati(){ [].forEach.call(document.querySelectorAll('#main .kpi'),function(k){ var b=k.querySelector('b'); k.classList.toggle('kpos',!!(b&&(b.classList.contains('pos')||b.classList.contains('ok')))); k.classList.toggle('kneg',!!(b&&(b.classList.contains('neg')||b.classList.contains('ko')))); });
   [].forEach.call(document.querySelectorAll('#main table tr.t td'),function(td){ if(td.classList.contains('pos')||td.classList.contains('neg')) return; var b=td.querySelector('b.pos,b.neg,b.ok,b.ko'); if(b&&td.children.length===1) td.classList.add(b.classList.contains('pos')||b.classList.contains('ok')?'pos':'neg'); }); }
@@ -1912,6 +1912,60 @@ function vPatrimonio(r,noform,maxM){ var sp=E.statoPatrimoniale(r,S.voci), cats=
     +(rt?'<div class="tw"><table><tr><th style="text-align:left">Mese</th><th>Rimanenza fine mese €</th><th>Variazione (P&amp;L) €</th><th style="text-align:left">Fonte</th></tr>'+rt+'</table></div>':'')+'</div>';
   h+=vCespiti();
   return h+(noform?'':formVoce(true)+elencoVoci(true)); }
+/* ── Bilancio (schema civilistico art. 2424-2425 c.c.), calcolato dal P&L ── */
+function vBilancio(r){
+  var T=function(f){ return r.mesi.reduce(function(a,m){ return a+f(m); },0); };
+  var V=function(id){ return T(function(m){ return plVal(m,id); }); };
+  var cp=r.mesi.map(plCalc), CT=function(f){ return cp.reduce(function(a,x){ return a+f(x); },0); };
+  var ric=T(function(m){ return m.ricavi; });
+  var rAd=V('servizi'), rPs=V('intercompany_ricavo')+T(function(m){ return m.ricaviDash||0; }), rVe=V('vendite'), rAm=V('vendite_amazon'), rCo=V('corrispettivi'), rAl=ric-(rAd+rPs+rVe+rAm+rCo);
+  var B6=V('acquisti_materiali')+V('intercompany_costo')+T(function(m){ return m.costiDash||0; });
+  var B7=['trasporti','pubblicita','oneri_bancari','servizi_prof','consulenze','abbonamenti_utenze','trasferte_welfare','compensi_amm'].reduce(function(a,k){ return a+V(k); },0);
+  var B8=V('affitti')+V('royalties'), B9=V('stipendi')+V('contributi')+V('accantonamenti'), B10=V('ammortamenti');
+  var B11=-T(function(m){ return m.varRim||0; }), B14=V('altri')+CT(function(x){ return x.altriNC; });
+  var totB=B6+B7+B8+B9+B10+B11+B14, ab=ric-totB;
+  var C16=T(function(m){ return m.interessi||0; }), C17=V('oneri_finanziari'), totC=C16-C17;
+  var ebt=ab+totC, imp=T(function(m){ return (m.ires||0)+(m.irap||0); }), utile=ebt-imp;
+  var quadra=Math.abs(ebt-CT(function(x){ return x.ebt; }))<0.5 && Math.abs(utile-CT(function(x){ return x.net; }))<0.5;
+  var pc=function(x){ return (ric>0.004&&Math.abs(x)>=0.005)?IT.format(Math.round(x/ric*1000)/10)+' %':'–'; };
+  var rw=function(l,x,o){ o=o||{}; if(o.hide&&Math.abs(x)<0.005) return ''; return '<tr class="'+(o.t?'t':(o.s?'s':''))+'"><td style="text-align:left;'+(o.ind?'padding-left:'+(o.ind*16)+'px':'')+'">'+l+'</td><td class="'+(o.c?cls(x):'')+'">'+eur(x)+'</td><td>'+(o.nopc?'':pc(x))+'</td></tr>'; };
+  var ce='<div class="card tw"><b>Conto economico — esercizio '+esc(String(r.params.inizio).slice(0,4))+' (schema art. 2425 c.c., in euro)</b><table class="fit" style="min-width:560px;margin-top:6px"><thead><tr><th style="text-align:left">Voce</th><th>Importo €</th><th>% ricavi</th></tr></thead><tbody>'
+   +rw('A) VALORE DELLA PRODUZIONE',ric,{t:1})
+   +rw('1) Ricavi delle vendite e delle prestazioni',ric,{ind:1})
+   +rw('prestazioni di consulenza (Adler)',rAd,{ind:2,s:1,hide:1})+rw('fatture e servizi a Paysolution',rPs,{ind:2,s:1,hide:1})+rw('vendita gettoniere',rVe,{ind:2,s:1,hide:1})+rw('vendite su Amazon',rAm,{ind:2,s:1,hide:1})+rw('vendite per corrispettivi',rCo,{ind:2,s:1,hide:1})+rw('altri ricavi non classificati',rAl,{ind:2,s:1,hide:1})
+   +rw('B) COSTI DELLA PRODUZIONE',totB,{t:1})
+   +rw('6) Materie prime, sussidiarie, di consumo e merci',B6,{ind:1,hide:1})
+   +rw('7) Servizi (include compensi amministratori)',B7,{ind:1,hide:1})
+   +rw('8) Godimento di beni di terzi (affitti, royalty)',B8,{ind:1,hide:1})
+   +rw('9) Personale (stipendi, contributi, TFR e TFM)',B9,{ind:1,hide:1})
+   +rw('10) Ammortamenti e svalutazioni',B10,{ind:1,hide:1})
+   +rw('11) Variazioni delle rimanenze di materie prime e merci',B11,{ind:1,hide:1})
+   +rw('14) Oneri diversi di gestione',B14,{ind:1,hide:1})
+   +rw('DIFFERENZA TRA VALORE E COSTI DELLA PRODUZIONE (A − B)',ab,{t:1,c:1})
+   +rw('C) PROVENTI E ONERI FINANZIARI',totC,{t:1,c:1})
+   +rw('16) Altri proventi finanziari (interessi attivi)',C16,{ind:1,hide:1})+rw('17) Interessi e altri oneri finanziari',C17,{ind:1,hide:1})
+   +rw('RISULTATO PRIMA DELLE IMPOSTE',ebt,{t:1,c:1})
+   +rw('20) Imposte sul reddito dell\'esercizio (IRES e IRAP, stima)',imp,{ind:1})
+   +rw('21) UTILE (PERDITA) DELL\'ESERCIZIO',utile,{t:1,c:1})
+   +'</tbody></table><div class="note">Importi dal P&amp;L mensile (mesi di competenza, con la previsione dei mesi non chiusi se attiva). '+(quadra?'Il risultato quadra con il P&amp;L.':'<b>Attenzione: il risultato non quadra con il P&amp;L.</b>')+'</div></div>';
+  var sp=[]; try{ sp=E.statoPatrimoniale(r,S.voci); }catch(e){ sp=[]; }
+  var cats=E.CATEGORIE.filter(function(c){ return c.tipo==='sp'; }), spH='';
+  if(sp.length){
+    var pre=sp[0], ult=sp[sp.length-1], cols=(sp.length>1&&pre!==ult)?[pre,ult]:[ult];
+    var cl=function(s){ return (s.apertura?'Apertura ':'Saldo ')+etm(s.m); };
+    var sez=function(id,tit,tot){ var ks=cats.filter(function(c){ return c.sezione===id; });
+      return '<tr class="t"><td colspan="'+(cols.length+1)+'" style="text-align:left">'+tit+'</td></tr>'
+       +ks.filter(function(c){ return cols.some(function(s){ return s.items[c.id]!==undefined; }); }).map(function(c){ return '<tr><td style="text-align:left;padding-left:16px">'+esc(c.nome)+'</td>'+cols.map(function(s){ return '<td>'+(s.items[c.id]===undefined?'–':eur(s.items[c.id]))+'</td>'; }).join('')+'</tr>'; }).join('')
+       +'<tr class="s"><td style="text-align:left">Totale '+tit.toLowerCase()+'</td>'+cols.map(function(s){ return '<td>'+eur(tot(s))+'</td>'; }).join('')+'</tr>'; };
+    spH='<div class="card tw"><b>Stato patrimoniale (schema art. 2424 c.c., sintesi, in euro)</b><table class="fit" style="min-width:560px;margin-top:6px"><thead><tr><th style="text-align:left">Voce</th>'+cols.map(function(s){ return '<th>'+esc(cl(s))+'</th>'; }).join('')+'</tr></thead><tbody>'
+     +sez('attivo','ATTIVO',function(s){ return s.attivo; })+sez('passivo','PASSIVO (debiti e fondi)',function(s){ return s.passivo; })+sez('pn','PATRIMONIO NETTO (capitale e riserve)',function(s){ return s.pn; })
+     +'<tr><td style="text-align:left">Utile (perdita) dell\'esercizio, dal conto economico</td>'+cols.map(function(s){ return '<td>'+(s.apertura?'–':eur(s.risultato))+'</td>'; }).join('')+'</tr>'
+     +'<tr class="t"><td style="text-align:left">TOTALE PASSIVO E PATRIMONIO NETTO</td>'+cols.map(function(s){ return '<td>'+eur(s.passivo+s.pn+s.risultato)+'</td>'; }).join('')+'</tr>'
+     +'<tr class="s"><td style="text-align:left">Differenza (attivo − passivo − patrimonio netto − utile)</td>'+cols.map(function(s){ return '<td class="'+(Math.abs(s.diff)<0.005?'pos':'neg')+'">'+eur(s.diff)+'</td>'; }).join('')+'</tr></tbody></table>'
+     +'<div class="note">Saldi inseriti a mano in Voci manuali alle date indicate. L\'utile è quello cumulato dal P&amp;L fino al mese del saldo. Una differenza diversa da zero significa che mancano voci (rimanenze, IVA, F24, TFM, TFR).</div></div>';
+  } else spH='<div class="card"><b>Stato patrimoniale</b><div class="note">Nessun saldo patrimoniale inserito: inserisci i valori del bilancio 2025 e i saldi 2026 in Voci manuali.</div></div>';
+  return ce+spH; }
+
 /* ── Budget annuale e piano compensi → anticipo utili ── */
 var MESI3=['GEN','FEB','MAR','APR','MAG','GIU','LUG','AGO','SET','OTT','NOV','DIC'];
 function bn(x){ var n=parseFloat(x); return isFinite(n)?n:0; }
